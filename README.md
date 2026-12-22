@@ -26,9 +26,9 @@ These pictures are drawn for this page. In the app the ring is a text glyph of t
 
 ```
 usage: Claude Pro
-5hours ▰▱▱▱▱▱▱▱▱▱▱▱▱ 5%
-Weekly ▰▰▰▰▰▰▰▰▰▱▱▱▱ 69%
-Credit ▰▰▰▰▰▰▰▰▰▰▰▰▰ 97%
+5hours ▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱▱ 5%
+Weekly ▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱ 69%
+Credit ▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰ 97%
 Resets: 5-hour 15:30 · Weekly Thu 08:00
 ```
 

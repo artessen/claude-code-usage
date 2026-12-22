@@ -58,9 +58,9 @@ test('the model row shows the 5-hour figure and opens the card', async ($, on) =
   const rows = (toasts.at(-1) ?? '').split(' ')
   expect(rows[0]).toMatch(/^Claude\u00a0Pro\u00a0+$/)
   expect(rows.slice(1, 4)).toEqual([
-    '𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▰▰▰▰▰▰▱▱▱▱▱▱\u00a053%',
-    '𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▱▱▱▱\u00a068%',
-    '𝙲𝚛𝚎𝚍𝚒𝚝\u00a0▰▰▰▰▰▰▰▰▰▰▰▰▰\u00a097%',
+    '𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▰▰▰▰▰▰▰▱▱▱▱▱▱▱▱\u00a053%',
+    '𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱\u00a068%',
+    '𝙲𝚛𝚎𝚍𝚒𝚝\u00a0▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰▰\u00a097%',
   ])
   expect(rows[4]).toMatch(/^Resets:\u00a05\u2011hour\u00a0\d\d:\d\d\u00a0·\u00a0Weekly\u00a0\w{3}\u00a0\d\d:\d\d$/)
   await row.unmount()
@@ -104,7 +104,7 @@ test('a failed reading keeps the last good figures, marked with their time', asy
   const row = await $.ui.mount(MODE)
   await row.press({ key: 'usage' })
   expect(toasts.at(-1)).toMatch(/^Claude\u00a0Pro\u00a0\(as\u00a0of\u00a0\d\d:\d\d\)/)
-  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▱▱▱▱\u00a068%/)
+  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱\u00a068%/)
   // The ring still shows the last good figure.
   expect(await row.find({ type: 'Text', text: '◕' })).toBeTruthy()
   await row.unmount()
@@ -127,8 +127,8 @@ test('when the app cannot read the plan, the limits of the last reply stand in',
   await settle()
   const row = await $.ui.mount(MODE)
   await row.press({ key: 'usage' })
-  expect(toasts.at(-1)).toMatch(/𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▰▱▱▱▱▱▱▱▱▱▱▱\u00a012%/)
-  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▱▱▱▱\u00a070%/)
+  expect(toasts.at(-1)).toMatch(/𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▰▱▱▱▱▱▱▱▱▱▱▱▱▱▱\u00a012%/)
+  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▰▰▰▰▱▱▱▱▱\u00a070%/)
   expect(toasts.at(-1)).not.toMatch(/unavailable/)
   await row.unmount()
 })

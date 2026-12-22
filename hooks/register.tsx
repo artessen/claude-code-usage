@@ -143,7 +143,7 @@ const shortTime = (iso: string | undefined, now: number) => {
   return Number.isNaN(d.getTime()) ? '' : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${hhmm(iso)}`
 }
 
-const CELLS = 13
+const CELLS = 16
 const meter = (p: number) => {
   const f = Math.max(0, Math.min(CELLS, Math.round((p * CELLS) / 100)))
   return '▰'.repeat(f) + '▱'.repeat(CELLS - f)
