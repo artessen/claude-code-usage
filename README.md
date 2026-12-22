@@ -4,6 +4,10 @@ A Claude Code mod for the Claude desktop app. It puts your plan usage back where
 
 ## What it shows
 
+![The ring on the model row of the Claude desktop app, just left of the model name](docs/model-row.png)
+
+*The ring on the model row, left of `Opus 5.5 Medium`: here blue and three quarters full.*
+
 **On the model row** sits a small ring, filled in quarter steps to your fullest plan limit, whichever of the 5-hour and weekly limits is higher:
 
 <img src="docs/ring-steps.svg" height="24" alt="The ring at 0%, 25%, 50%, 75% and 100%: empty, a quarter, half, three quarters and full">
