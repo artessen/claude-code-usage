@@ -143,9 +143,10 @@ const shortTime = (iso: string | undefined, now: number) => {
   return Number.isNaN(d.getTime()) ? '' : `${['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'][d.getDay()]} ${hhmm(iso)}`
 }
 
+const CELLS = 13
 const meter = (p: number) => {
-  const f = Math.max(0, Math.min(10, Math.round(p / 10)))
-  return '▰'.repeat(f) + '▱'.repeat(10 - f)
+  const f = Math.max(0, Math.min(CELLS, Math.round((p * CELLS) / 100)))
+  return '▰'.repeat(f) + '▱'.repeat(CELLS - f)
 }
 
 // The toast joins lines with spaces, wraps at any space or hyphen, and draws a proportional font.
