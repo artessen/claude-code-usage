@@ -83,35 +83,51 @@ export function parseUsage(p: Json, now: number): UsageSnapshot {
 
 const WINDOW_LABEL: Record<string, string> = { five_hour: '5-hour limit', seven_day: 'Weekly limit' }
 
-async function readUsage($: EngineInterface): Promise<UsageSnapshot> {
-  const now = await $.clock.now()
-  try {
-    const r = await $.tool.call({ tool: 'mcp__ccd_session_mgmt__get_usage' } as never)
-    const p = payload(r)
-    if (p) return parseUsage(p, now)
-  } catch {
-    /* outside the desktop app: fall back to the engine's reading */
-  }
-  try {
-    const u = await $.session.usage()
-    const windows = u.rateLimits.map(w => ({ label: WINDOW_LABEL[w.kind] ?? w.kind, percentUsed: w.percentUsed, resetsAt: w.resetsAt }))
-    const ctx = u.context as unknown as Json
-    const pct = num(ctx.percent)
-    return {
-      status: windows.length ? 'ok' : 'unavailable',
-      windows,
-      context: pct !== undefined ? { tokensUsed: num(ctx.used) ?? 0, contextWindow: num(ctx.size) ?? 0, percentUsed: pct } : undefined,
-      note: windows.length ? undefined : 'no limits reported yet: they arrive with the first reply',
-      at: now,
-    }
-  } catch (err) {
-    return { ...EMPTY, note: err instanceof Error ? err.message : String(err), at: now }
+/** The engine's own reading: the rate-limit windows the last reply reported, and the context fill. */
+async function engineReading($: EngineInterface, now: number): Promise<UsageSnapshot> {
+  const u = await $.session.usage()
+  const windows = u.rateLimits.map(w => ({ label: WINDOW_LABEL[w.kind] ?? w.kind, percentUsed: w.percentUsed, resetsAt: w.resetsAt }))
+  const ctx = u.context as unknown as Json
+  const pct = num(ctx.percent)
+  return {
+    status: windows.length ? 'ok' : 'unavailable',
+    windows,
+    context: pct !== undefined ? { tokensUsed: num(ctx.used) ?? 0, contextWindow: num(ctx.size) ?? 0, percentUsed: pct } : undefined,
+    note: windows.length ? undefined : 'no limits reported yet: they arrive with the first reply',
+    at: now,
   }
 }
 
+// The app's get_usage first (it has the credits and the app's own labels). When it cannot read the
+// plan just now, the engine's reading from the last reply stands in, keeping the app's plan name,
+// credits and context from the last good reading.
+async function readUsage($: EngineInterface, before: UsageSnapshot): Promise<UsageSnapshot> {
+  const now = await $.clock.now()
+  let app: UsageSnapshot | undefined
+  try {
+    const p = payload(await $.tool.call({ tool: 'mcp__ccd_session_mgmt__get_usage' } as never))
+    if (p) app = parseUsage(p, now)
+  } catch {
+    /* outside the desktop app */
+  }
+  if (app && app.status !== 'unavailable') return app
+  try {
+    const eng = await engineReading($, now)
+    if (eng.status === 'ok') {
+      return { ...eng, plan: before.plan, credits: before.credits, context: app?.context ?? eng.context, note: 'from the last reply; the app could not read the plan just now' }
+    }
+    return app ?? eng
+  } catch (err) {
+    return app ?? { ...EMPTY, note: err instanceof Error ? err.message : String(err), at: now }
+  }
+}
+
+// A failed reading never wipes a good one: the last figures stay, marked with their time.
 async function refresh($: EngineInterface) {
-  const snap = await readUsage($)
-  await update($, usageAtom, () => snap)
+  const before = await read($, usageAtom)
+  const snap = await readUsage($, before)
+  const keep = snap.status === 'unavailable' && before.status === 'ok'
+  await update($, usageAtom, () => (keep ? { ...before, stale: true, note: snap.note } : snap))
 }
 
 async function openCard($: EngineInterface) {
@@ -156,7 +172,8 @@ const LABEL: Record<string, string> = { '5-hour limit': '5hours', 'Weekly · all
 export function usageLines(u: UsageSnapshot, now: number): string {
   if (u.status !== 'ok') return u.status === 'none' ? 'Plan limits do not apply to this sign-in.' : `Usage unavailable${u.note ? `: ${u.note}` : '.'}`
   // The toast's own prefix is the mod's name, "usage:", so the title completes it.
-  const rows = [glue(u.plan ? `Claude ${u.plan}` : 'Claude plan') + NB.repeat(24)]
+  const title = (u.plan ? `Claude ${u.plan}` : 'Claude plan') + (u.stale && u.at ? ` (as of ${hhmm(new Date(u.at).toISOString())})` : '')
+  const rows = [glue(title) + NB.repeat(24)]
   for (const w of u.windows) rows.push(glue(mono(LABEL[w.label] ?? w.label.slice(0, 6)), meter(w.percentUsed), `${Math.round(w.percentUsed)}%`))
   if (u.credits) rows.push(glue(mono('Credit'), meter(u.credits.percentUsed), `${Math.round(u.credits.percentUsed)}%`))
   const resets = u.windows
@@ -281,6 +298,7 @@ export const register: Register = on => {
       )
     }
     if (u.plan) parts.push(<Text key="plan" dimColor>{`Claude ${u.plan}`}</Text>)
+    if (u.status === 'ok' && u.note) parts.push(<Text key="note" dimColor>{u.stale && u.at ? `Figures from ${hhmm(new Date(u.at).toISOString())}: ${u.note}` : `Figures ${u.note}.`}</Text>)
     u.windows.forEach((w, i) => {
       const sub = [resetText(w, now), w.resetsIn ? `in ${w.resetsIn}` : ''].filter(Boolean).join(' · ')
       parts.push(row(w.label, `${Math.round(w.percentUsed)}%`, undefined, sub, w.percentUsed, tint(w.percentUsed), els, `w${i}`))

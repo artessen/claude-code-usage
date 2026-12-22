@@ -13,6 +13,8 @@ export type UsageSnapshot = {
   context?: UsageContext
   /** Why the figures are missing, when they are. */
   note?: string
+  /** The last good figures, kept because the latest reading failed. */
+  stale?: boolean
   /** When this snapshot was read, ms since the epoch. */
   at: number
 }

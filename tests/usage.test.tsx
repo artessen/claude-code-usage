@@ -83,3 +83,52 @@ test('an API-key sign-in says plan limits do not apply', async ($, on) => {
   expect(await card.find({ type: 'Text', text: /do not apply/ })).toBeTruthy()
   await card.unmount()
 })
+
+const UNAVAILABLE = { plan: { status: 'unavailable', note: 'Plan limits apply, but the numbers could not be read just now.' }, context: { status: 'ok', tokensUsed: 1, contextWindow: 2, percentUsed: 1 } }
+
+test('a failed reading keeps the last good figures, marked with their time', async ($, on) => {
+  let answer: unknown = GET_USAGE
+  on('tool.call', () => ({ result: JSON.stringify(answer) }) as never)
+  on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: [] } }) as never)
+  on('command.register', () => ({ value: { command: 'plan-usage' } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: Date.parse('2026-12-22T09:25:00.000Z') }))
+  on('ui.toast', (_, e) => {
+    toasts.push(String((e as unknown as { text: string }).text))
+    return { value: undefined } as never
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await settle()
+  answer = UNAVAILABLE
+  const row = await $.ui.mount(MODE)
+  await row.press({ key: 'usage' })
+  expect(toasts.at(-1)).toMatch(/^Claude\u00a0Pro\u00a0\(as\u00a0of\u00a0\d\d:\d\d\)/)
+  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▱▱▱\u00a068%/)
+  // The ring still shows the last good figure.
+  expect(await row.find({ type: 'Text', text: '◕' })).toBeTruthy()
+  await row.unmount()
+})
+
+test('when the app cannot read the plan, the limits of the last reply stand in', async ($, on) => {
+  on('tool.call', () => ({ result: JSON.stringify(UNAVAILABLE) }) as never)
+  on('session.usage', () => ({
+    value: { startedAt: 0, context: { percent: 40 }, rateLimits: [{ kind: 'five_hour', percentUsed: 12, resetsAt: '2026-12-22T14:30:00.000Z' }, { kind: 'seven_day', percentUsed: 70 }] },
+  }) as never)
+  on('command.register', () => ({ value: { command: 'plan-usage' } }))
+  on('clock.every', () => ({ value: undefined }))
+  on('clock.now', () => ({ value: Date.parse('2026-12-22T09:25:00.000Z') }))
+  on('ui.toast', (_, e) => {
+    toasts.push(String((e as unknown as { text: string }).text))
+    return { value: undefined } as never
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await settle()
+  const row = await $.ui.mount(MODE)
+  await row.press({ key: 'usage' })
+  expect(toasts.at(-1)).toMatch(/𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▱▱▱▱▱▱▱▱▱\u00a012%/)
+  expect(toasts.at(-1)).toMatch(/𝚆𝚎𝚎𝚔𝚕𝚢\u00a0▰▰▰▰▰▰▰▱▱▱\u00a070%/)
+  expect(toasts.at(-1)).not.toMatch(/unavailable/)
+  await row.unmount()
+})

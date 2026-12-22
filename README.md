@@ -40,6 +40,8 @@ The labels use Unicode's monospace letters so the bars line up in the toast's pr
 
 From the desktop app's own `get_usage` tool, the source of the app's usage card, so the percentages, reset times and credits match what the app shows. Outside the desktop app the mod falls back to the rate-limit windows the engine reads from each reply. The figures are read when a session starts, every minute, after any reply that moves a limit, and on each click.
 
+When the app cannot read the plan for a moment, the 5-hour and weekly figures come from the last reply instead, with the plan name and credits of the last good reading. When neither can be read, the ring and the toast keep the last good figures, the toast's title marked with their time (`Claude Pro (as of 10:52)`).
+
 When plan limits do not apply (an API key, Bedrock, Vertex or a gateway) the ring stays empty and grey, and the toast says so.
 
 ## Install
