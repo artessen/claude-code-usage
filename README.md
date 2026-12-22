@@ -1,0 +1,81 @@
+# usage: your Claude plan usage on the model row
+
+A Claude Code mod for the Claude desktop app. It puts your plan usage back where it used to be, on the model row beside `Opus 5.5 Medium`, so you can check it while the sessions sidebar is hidden.
+
+## What it shows
+
+**On the model row** sits a small ring, filled in quarter steps (◯ ◔ ◑ ◕ ●) to your fullest plan limit, whichever of the 5-hour and weekly limits is higher. Its colour follows the same figure:
+
+| Fullest limit | Ring |
+| --- | --- |
+| below 75% | blue |
+| 75% to 89% | orange |
+| 90% and above | red |
+
+**A click on the ring** shows a toast in the top-right corner for 10 seconds (a click on the toast dismisses it):
+
+```
+usage: Claude Pro
+5hours ▱▱▱▱▱▱▱▱▱▱ 5%
+Weekly ▰▰▰▰▰▰▰▱▱▱ 69%
+Credit ▰▰▰▰▰▰▰▰▰▰ 97%
+Resets: 5-hour 15:30 · Weekly Thu 08:00
+```
+
+The labels use Unicode's monospace letters so the bars line up in the toast's proportional font. Reset times are in your local time, with the weekday when the reset is more than a day away. Rows without a figure (no usage credits on the plan, say) are left out.
+
+**`/plan-usage`** opens the full card as a pane: each limit with its reset time and countdown, usage credits spent against the monthly limit, this chat's context window (tokens used and where auto-compact starts), a link to the usage page on claude.ai and a refresh button.
+
+## Where the figures come from
+
+From the desktop app's own `get_usage` tool, the source of the app's usage card, so the percentages, reset times and credits match what the app shows. Outside the desktop app the mod falls back to the rate-limit windows the engine reads from each reply. The figures are read when a session starts, every minute, after any reply that moves a limit, and on each click.
+
+When plan limits do not apply (an API key, Bedrock, Vertex or a gateway) the ring stays empty and grey, and the toast says so.
+
+## Install
+
+From a shell:
+
+```bash
+claude plugin install usage --marketplace artessen/claude-code-usage
+```
+
+At the prompt of a Claude Code terminal session:
+
+```
+/plugin install usage --marketplace artessen/claude-code-usage
+```
+
+Answer `y` to add the marketplace and pick the user scope, so the ring shows in every chat. In the Claude desktop app, where `/plugin` does not run: click **+** next to the prompt box, then **Plugins**, **Add marketplace** with `artessen/claude-code-usage`, then **Add plugin**. A mod installed from a terminal at the user scope also loads in the desktop app's local sessions. Open chats pick it up when they restart.
+
+## Limitations
+
+The model row gives mods one small slot, at the right of the row where the app's mode labels go, and the app draws that slot as a single line of plain text. That sets the design:
+
+- **No hover card.** The slot shows a tooltip only when its text is cut off, so usage appears on a click instead of on hover.
+- **No drawn ring.** The slot drops SVG and other drawings, so the ring is a text glyph in four steps rather than the app's smooth ring.
+- **The toast starts with the mod's name** (`usage:`). The app adds it to every mod's toast; the mod's first line, `Claude Pro`, completes it.
+- **The full card opens as a side pane**, as every mod pane does in the desktop app; the app offers mods no popover.
+- **Not shown:** the account email, the "What's contributing to your limits usage?" breakdown and one-off offers on the app's own card, which the app does not expose to mods.
+
+Built for the desktop app. In a terminal session the ring shows as a button among the footer's mode labels, drawn by the terminal's own rules.
+
+## Development
+
+The mod is one hooks module, `hooks/register.tsx`, with its state contract in `types/index.d.ts`. Load the folder directly while working on it, then check and test it:
+
+```bash
+claude --plugin-dir /path/to/claude-code-usage
+```
+
+```bash
+claude plugin validate /path/to/claude-code-usage
+```
+
+```bash
+claude plugin test /path/to/claude-code-usage
+```
+
+## Licence
+
+MIT, see [LICENSE](LICENSE).

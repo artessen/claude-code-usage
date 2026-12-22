@@ -1,0 +1,11 @@
+{
+  "name": "usage",
+  "version": "0.1.0",
+  "description": "Your Claude plan usage back on the model row of the Claude desktop app: a ring coloured by your fullest limit, and the 5-hour, weekly and credit figures one click away",
+  "author": { "name": "Arthur Hrast Essenfelder", "url": "https://github.com/artessen" },
+  "homepage": "https://github.com/artessen/claude-code-usage",
+  "repository": "https://github.com/artessen/claude-code-usage",
+  "license": "MIT",
+  "keywords": ["usage", "limits", "plan", "credits", "context", "desktop", "status"],
+  "types": "./types/index.d.ts"
+}

@@ -1,0 +1,12 @@
+{
+  "name": "claude-code-usage",
+  "description": "Claude Code mods by Arthur Hrast Essenfelder: plan usage on the model row of the Claude desktop app",
+  "owner": { "name": "Arthur Hrast Essenfelder", "url": "https://github.com/artessen" },
+  "plugins": [
+    {
+      "name": "usage",
+      "source": "./",
+      "description": "A ring on the model row coloured by your fullest plan limit; a click shows the 5-hour, weekly and credit figures with bars and reset times"
+    }
+  ]
+}
