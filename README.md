@@ -4,13 +4,19 @@ A Claude Code mod for the Claude desktop app. It puts your plan usage back where
 
 ## What it shows
 
-**On the model row** sits a small ring, filled in quarter steps (◯ ◔ ◑ ◕ ●) to your fullest plan limit, whichever of the 5-hour and weekly limits is higher. Its colour follows the same figure:
+**On the model row** sits a small ring, filled in quarter steps to your fullest plan limit, whichever of the 5-hour and weekly limits is higher:
 
-| Fullest limit | Ring |
-| --- | --- |
-| below 75% | blue |
-| 75% to 89% | orange |
-| 90% and above | red |
+<img src="docs/ring-steps.svg" height="24" alt="The ring at 0%, 25%, 50%, 75% and 100%: empty, a quarter, half, three quarters and full">
+
+Its colour follows the same figure:
+
+| Fullest limit | Ring | Example |
+| --- | --- | --- |
+| below 75% | blue | <img src="docs/ring-blue.svg" height="20" alt="Blue ring, half full"> 50% |
+| 75% to 89% | orange | <img src="docs/ring-orange.svg" height="20" alt="Orange ring, three quarters full"> 80% |
+| 90% and above | red | <img src="docs/ring-red.svg" height="20" alt="Red ring, full"> 97% |
+
+These pictures are drawn for this page; in the app the ring is the text glyph of the same shape (◯ ◔ ◑ ◕ ●) in the app's font.
 
 **A click on the ring** shows a toast in the top-right corner for 10 seconds (a click on the toast dismisses it):
 
