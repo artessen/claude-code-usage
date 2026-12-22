@@ -77,7 +77,7 @@ test('an API-key sign-in says plan limits do not apply', async ($, on) => {
   await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
   await settle()
   const row = await $.ui.mount(MODE)
-  expect(await row.find({ type: 'Text', text: '◯' })).toBeTruthy()
+  expect(await row.find({ type: 'Text', text: '🞅' })).toBeTruthy()
   await row.unmount()
   const card = await $.ui.mount(CARD as never)
   expect(await card.find({ type: 'Text', text: /do not apply/ })).toBeTruthy()

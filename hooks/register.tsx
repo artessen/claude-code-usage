@@ -22,7 +22,7 @@ const tint = (p: number) => (p >= 90 ? BAR.danger : p >= 75 ? BAR.warn : BAR.fil
 // draws text and buttons only (no SVG, no hover card), buttons first and in the row's grey, so the
 // ring is a coloured quarter-step glyph inside the button; a click shows the
 // figures as a toast (the app seats any pane as a side panel), and /plan-usage opens the full card.
-const RING = ['◯', '◔', '◑', '◕', '●']
+const RING = ['🞅', '◔', '◑', '◕', '◉']
 export const ringGlyph = (p: number) => RING[Math.min(4, Math.max(0, Math.round(p / 25)))]!
 
 // ---------- reading ----------

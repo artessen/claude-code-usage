@@ -20,7 +20,7 @@ Its colour follows the same figure:
 | 75% to 89% | orange | <img src="docs/ring-orange.svg" height="20" alt="Orange ring, three quarters full"> 80% |
 | 90% and above | red | <img src="docs/ring-red.svg" height="20" alt="Red ring, full"> 97% |
 
-These pictures are drawn for this page; in the app the ring is the text glyph of the same shape (◯ ◔ ◑ ◕ ●) in the app's font.
+These pictures are drawn for this page. In the app the ring is a text glyph of the same shape (🞅 ◔ ◑ ◕ ◉), chosen because these five render at one size in the app's font: the more obvious ○ and ● come out much smaller there, and ◯ much larger. The full ring is ◉, which reads as a solid disc at row size.
 
 **A click on the ring** shows a toast in the top-right corner for 10 seconds (a click on the toast dismisses it):
 
