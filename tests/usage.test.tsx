@@ -132,3 +132,34 @@ test('when the app cannot read the plan, the limits of the last reply stand in',
   expect(toasts.at(-1)).not.toMatch(/unavailable/)
   await row.unmount()
 })
+
+test('a click asks the app again when it cannot read the plan at first', async ($, on) => {
+  const NEWER = { ...GET_USAGE, plan: { ...GET_USAGE.plan, windows: [{ ...GET_USAGE.plan.windows[0], percentUsed: 81 }, GET_USAGE.plan.windows[1]] } }
+  let answers: unknown[] = [GET_USAGE]
+  let calls = 0
+  on('tool.call', () => {
+    calls++
+    return { result: JSON.stringify(answers.length > 1 ? answers.shift() : answers[0]) } as never
+  })
+  on('session.usage', () => ({ value: { startedAt: 0, context: {}, rateLimits: [] } }) as never)
+  on('command.register', () => ({ value: { command: 'plan-usage' } }))
+  on('clock.every', () => ({ deny: 'not in this test' }) as never)
+  on('clock.after', () => ({ deny: 'not in this test' }) as never)
+  on('clock.sleep', () => ({ value: undefined }) as never)
+  on('clock.now', () => ({ value: Date.parse('2026-12-22T09:25:00.000Z') }))
+  on('ui.toast', (_, e) => {
+    toasts.push(String((e as unknown as { text: string }).text))
+    return { value: undefined } as never
+  })
+  on('session.start', (_, e) => ({ cwd: e.cwd }))
+  await $.session.start({ cwd: '/', surface: 'desktop', isInteractive: true })
+  await settle()
+  answers = [UNAVAILABLE, NEWER]
+  calls = 0
+  const row = await $.ui.mount(MODE)
+  await row.press({ key: 'usage' })
+  expect(calls).toBe(2)
+  expect(toasts.at(-1)).toMatch(/𝟻𝚑𝚘𝚞𝚛𝚜\u00a0▰▰▰▰▰▰▰▰▰▰▰▰▰▱▱▱\u00a081%/)
+  expect(toasts.at(-1)).not.toMatch(/as\u00a0of/)
+  await row.unmount()
+})

@@ -40,7 +40,7 @@ The labels use Unicode's monospace letters so the bars line up in the toast's pr
 
 From the desktop app's own `get_usage` tool, the source of the app's usage card, so the percentages, reset times and credits match what the app shows. Outside the desktop app the mod falls back to the rate-limit windows the engine reads from each reply. The figures are read when a session starts, every minute, after any reply that moves a limit, and on each click.
 
-When the app cannot read the plan for a moment, the 5-hour and weekly figures come from the last reply instead, with the plan name and credits of the last good reading. When neither can be read, the ring and the toast keep the last good figures, the toast's title marked with their time (`Claude Pro (as of 10:52)`).
+The app's tool often answers that it cannot read the plan just now and succeeds a moment later, so a click asks it up to three times, a second apart, before falling back, and after a failed reading the mod asks again 15 seconds later rather than at the next minute. When it still cannot read the plan, the fresher of two stand-ins is shown: the last good reading of the app's card, its title marked with its time (`Claude Pro (as of 10:52)`), or the 5-hour and weekly figures of this chat's last reply, with the plan name and credits of the last good reading. The last reply's figures do not move with use in other chats, which is why the mod prefers the card.
 
 When plan limits do not apply (an API key, Bedrock, Vertex or a gateway) the ring stays empty and grey, and the toast says so.
 
@@ -87,6 +87,10 @@ claude plugin validate /path/to/claude-code-usage
 ```bash
 claude plugin test /path/to/claude-code-usage
 ```
+
+## Acknowledgements
+
+The development of this mod was assisted by Claude (Anthropic), see [`ACKNOWLEDGEMENTS.md`](ACKNOWLEDGEMENTS.md).
 
 ## Licence
 

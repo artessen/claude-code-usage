@@ -11,6 +11,9 @@ const PANE = 'usage-card'
 const TITLE = 'Account and usage'
 const MANAGE_URL = 'https://claude.ai/settings/usage'
 const REFRESH_MS = 60_000
+const RETRY_MS = 15_000 // after a failed reading
+const CLICK_TRIES = 3 // a click asks the app up to this many times
+const RETRY_GAP_MS = 1_000
 
 const EMPTY: UsageSnapshot = { status: 'unavailable', windows: [], at: 0 }
 const usageAtom = atom({ plugin: 'usage', key: 'usage' } as const, EMPTY, { shape: 'usage-1' })
@@ -98,19 +101,33 @@ async function engineReading($: EngineInterface, now: number): Promise<UsageSnap
   }
 }
 
-// The app's get_usage first (it has the credits and the app's own labels). When it cannot read the
-// plan just now, the engine's reading from the last reply stands in, keeping the app's plan name,
-// credits and context from the last good reading.
-async function readUsage($: EngineInterface, before: UsageSnapshot): Promise<UsageSnapshot> {
-  const now = await $.clock.now()
-  let app: UsageSnapshot | undefined
+// The app's get_usage first (it has the credits and the app's own labels). It often answers
+// "could not be read just now" and then succeeds a moment later, so a click asks it a few times.
+// When it still cannot, the fresher of two stand-ins is used: the last good card reading, or the
+// engine's reading from this chat's last reply (which other chats' use does not move).
+let lastReplyAt = 0
+let retryPending = false
+
+async function appReading($: EngineInterface, now: number): Promise<UsageSnapshot | undefined> {
   try {
     const p = payload(await $.tool.call({ tool: 'mcp__ccd_session_mgmt__get_usage' } as never))
-    if (p) app = parseUsage(p, now)
+    return p ? parseUsage(p, now) : undefined
   } catch {
-    /* outside the desktop app */
+    return undefined /* outside the desktop app */
   }
+}
+
+async function readUsage($: EngineInterface, before: UsageSnapshot, tries = 1): Promise<UsageSnapshot> {
+  let app: UsageSnapshot | undefined
+  for (let i = 0; i < tries; i++) {
+    if (i) await $.clock.sleep(RETRY_GAP_MS)
+    app = await appReading($, await $.clock.now())
+    if (!app || app.status !== 'unavailable') break
+  }
+  const now = await $.clock.now()
   if (app && app.status !== 'unavailable') return app
+  // The last card reading is newer than the last reply: keep it (refresh marks it with its time).
+  if (before.status === 'ok' && before.at >= lastReplyAt) return { ...EMPTY, note: app?.note, at: now }
   try {
     const eng = await engineReading($, now)
     if (eng.status === 'ok') {
@@ -122,12 +139,21 @@ async function readUsage($: EngineInterface, before: UsageSnapshot): Promise<Usa
   }
 }
 
-// A failed reading never wipes a good one: the last figures stay, marked with their time.
-async function refresh($: EngineInterface) {
+// A failed reading never wipes a good one: the last figures stay, marked with their time, and
+// the card is asked again shortly rather than at the next minute.
+async function refresh($: EngineInterface, tries = 1) {
   const before = await read($, usageAtom)
-  const snap = await readUsage($, before)
+  const snap = await readUsage($, before, tries)
   const keep = snap.status === 'unavailable' && before.status === 'ok'
   await update($, usageAtom, () => (keep ? { ...before, stale: true, note: snap.note } : snap))
+  const fresh = snap.status === 'ok' && !snap.note
+  if (!fresh && !retryPending) {
+    retryPending = true
+    $.clock.after(RETRY_MS, () => {
+      retryPending = false
+      void refresh($).catch(() => undefined)
+    })
+  }
 }
 
 async function openCard($: EngineInterface) {
@@ -186,7 +212,7 @@ export function usageLines(u: UsageSnapshot, now: number): string {
 }
 
 async function popup($: EngineInterface) {
-  await refresh($).catch(() => undefined)
+  await refresh($, CLICK_TRIES).catch(() => undefined)
   const u = await read($, usageAtom)
   await $.ui.toast(usageLines(u, await $.clock.now()), { timeoutMs: 10_000 })
 }
@@ -256,7 +282,10 @@ export const register: Register = on => {
 
   // A reply moved a limit: read the card's figures again.
   on('session.measure', async ($, e, next) => {
-    if (e.changed.includes('rateLimits')) void refresh($).catch(() => undefined)
+    if (e.changed.includes('rateLimits')) {
+      lastReplyAt = await $.clock.now()
+      void refresh($).catch(() => undefined)
+    }
     return next(e)
   })
 
